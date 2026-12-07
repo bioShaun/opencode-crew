@@ -8,6 +8,16 @@ S1 红灯 33 pass / 60 fail，S2 同 93 项全通过；全量 439 pass / 0 fail�
 
 **R0 仍 blocked，R1/R2 未执行，issue #10 未实现。** 六格外部 read 端到端通过：三个角色在无全局 external 规则时读取成功，在全局 external deny 时均被拒绝；该 G0 仍有其他动作全局 deny。证据：`/project/tmp/opencode-crew-read-policy-s3/tool-smoke/sol-attempt/summary.md`。全局 external ask 与敏感 read ask 的 TUI 客户端确认未验，write/shell 等 A1/A2 真实工具覆盖不足。assert 证明权限求值，不证明工具调用路径；初轮构造失败也不能算真实工具通过。该轮源码和隔离构建验证本身不代表部署或共享服务重启；后续发布状态不由本文断言，发布流程见 `docs/run-copy-release.md`。hook 注册必须成功；v2.3.0 受控 setup 失败测试中，hook 和 transform 注册成功后主动抛错，注册未在后续装配/reload 生效，正常 observer 继续运行。失败 transform 在首次 registry 前未执行，不证明已执行副作用回滚或所有 setup 失败安全；证据见 `/project/tmp/opencode-crew-read-policy-s3/setup-cleanup/summary.md`。后续插件可再次改变 effect，不经过 permission hook 的路径不在保证范围，`plans/` 词法匹配不是 symlink 沙箱。具体补测见 [宿主清单](role-permissions-host-checks.md)。
 
+## Root 委派范围：官方父级白名单与当前产品决定
+
+官方 [Agents](https://opencode.ai/docs/agents/) 文档写明：父 agent 的 `subagent` 权限决定它能派谁；规则按顺序匹配，最后一条命中生效；子代理使用自己配置的权限，不继承父级。[Permissions](https://opencode.ai/docs/permissions/) 里 `subagent` 的 resource 是目标 agent ID。官方示例是 orchestrator 先 deny 全部 `subagent`，再只允许 `reviewer`——这是机制演示，不是 crew 该照搬成「只允许 reviewer」。
+
+crew 已经用对了子代理这一侧：architect / explorer / reviewer 先 deny `*` 再放开只读例外；engineer 单独禁了 `subagent *`。上文（及 2026-11-09 节）已写明子代理用自己的权限，不是父会话的子集。crew 的 `explorer` 与宿主内置 `explore` 不是同一个 ID；内置 `explore` 还允许 `shell`，crew 的 `explorer` 更严。
+
+当前产品决定：`agents/root.md` 仍是 `permissions: []`，刻意完整继承宿主，插件不额外收紧或扩大权限。因此「只派四类专家」（architect、engineer、explorer、reviewer）目前主要靠 Root 提示词，不是父级 `subagent` 白名单；在权限层，Root 仍可能派内置 `general`、`explore` 或其他自定义 agent。这不是漏配，本次也不改成硬约束。
+
+若以后要把委派收成硬约束：只在插件管理的 `agents/root.md` 里先禁 `subagent *`，再按角色 ID 放开 `architect`、`engineer`、`explorer`、`reviewer`。不要在用户的 `opencode.jsonc`（或自动发现的 `agents/*.md`）里再定义同名 `root`，以免和插件合并规则打架（权限规则会追加，见 README 安装节）。权限也管不了「什么时候派」：已有可执行方案就直接派 engineer，不要每轮先找 architect；那部分仍只能写在 Root 的判断里。
+
 ## 2026-11-17 初轮 R0 复审（历史，blocked）
 
 **R0 未通过（reject），R1/R2 停止且未执行；issue #10 尚不能开始实现。** 真机 R0 共 27 项：14 通过、1 失败、11 构造失败、1 待 TUI；reviewer 的五条固定 git 例外仅测了 1 条。证据目录：`/project/tmp/opencode-crew-issue-10/evidence/`，见 `summary.md`、`a3-default.log`、`a3-deny.log`、`batch.sh` 和 `pass-audit.log`。独立 reviewer 因自身 `external_directory` deny 无法直接读取该目录，并未独立复跑；Root 已补做原始证据验收。
@@ -115,7 +125,8 @@ S1 红灯 33 pass / 60 fail，S2 同 93 项全通过；全量 439 pass / 0 fail�
 
 ## 参考资料
 
-- OpenCode Permissions（V2）：https://opencode.ai/docs/permissions/ ——默认 base policy、`external_directory` 默认 allow、agent 规则追加在全局之后、last match wins、内置 `explore` 的策略、`ask` 的客户端语义
+- OpenCode Agents：https://opencode.ai/docs/agents/ ——父级 `subagent` 权限决定能派谁、子代理用自己的权限；官方 orchestrator 先 deny 全部再只允许 `reviewer` 是机制演示，不是 crew 的产品决定
+- OpenCode Permissions（V2）：https://opencode.ai/docs/permissions/ ——默认 base policy、`external_directory` 默认 allow、agent 规则追加在全局之后、last match wins、`subagent` 的 resource 是目标 agent ID、内置 `explore` 的策略、`ask` 的客户端语义
 - oh-my-openagent issue #2194：硬编码 `external_directory: allow` 追加在用户配置之后，覆盖用户设置
 - anomalyco/opencode#43669：用户 allow 规则被内置 agent 策略压过的同源问题（镜像方向）
 - anomalyco/opencode#39112：级联子代理（depth ≥ 2）的 `ask` 不上浮（仅见标题与摘要，原文未逐字核实）

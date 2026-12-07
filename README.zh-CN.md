@@ -23,7 +23,7 @@ Root 策略规定同一 cwd 同时只有一个写入者，Root 与 engineer 不�
 GPT 与 Claude 提示风格的轻量差异（角色可选附录 + 运行时短 hint，非整段双轨 preset）见 [`docs/model-family-prompts.md`](docs/model-family-prompts.md)。
 Ticket/Session/Assignment 映射与结构化 `Report` 六态（对照 dsh、不引入 Source/Eval/Policy）见 [`docs/dsh-mapping.md`](docs/dsh-mapping.md)。
 会话页只读 Crew 侧栏（Alerts / Delegations / Subagents）见 [`docs/sidebar-ui.md`](docs/sidebar-ui.md)。包导出 `opencode-crew/tui`（`dist/tui.js`）供宿主 TUI 加载；提醒区覆盖 crew_task 的权限请求以及 `waiting` / `blocked` / `failed`，按 failed → blocked → 权限 → waiting 排序。Crew claim 故障会被隔离：显示可见回退并有界自动重试，而不是整块槽位消失。
-角色权限合并语义、`external_directory` 改为继承、以及仍开放的 `webfetch` 风险见 [`docs/role-permissions-review.md`](docs/role-permissions-review.md)；宿主升级后的复核清单见 [`docs/role-permissions-host-checks.md`](docs/role-permissions-host-checks.md)。
+角色权限合并语义、`external_directory` 改为继承、以及仍开放的 `webfetch` 风险见 [`docs/role-permissions-review.md`](docs/role-permissions-review.md)；该文也写明当前产品决定：Root 仍是 `permissions: []`，「只派四类专家」目前靠提示而非父级 `subagent` 白名单。宿主升级后的复核清单见 [`docs/role-permissions-host-checks.md`](docs/role-permissions-host-checks.md)。
 
 原生委派仍由宿主控制，不自动隔离。另有显式 `crew_task_*` 工具，将手工准备的 worktree 绑定到独立 engineer 会话，并使用受限本地 ledger 与锁；它不是调度器、DAG 或自动 worktree 管理器。私有宿主已运行两个真实 engineer 任务，但未验证执行时间重叠。
 
